@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Suspense } from "react";
 import { WebsiteAnalyticsTracker } from "@/components/analytics/WebsiteAnalyticsTracker";
 import { NeedHelpButton } from "@/components/landing/NeedHelpButton";
@@ -42,6 +43,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <Script id="openai-pixel" strategy="beforeInteractive">
+          {`!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"VK4stTS82TS2iUvW98WFKU",debug:true});`}
+        </Script>
+      </head>
       <body className="min-h-full antialiased font-sans">
         <ClientProvider><BlogAuthProvider>
           <Suspense fallback={null}>
