@@ -21,6 +21,7 @@ const getBillingCycleMonths = (cycle: string): number => {
   return 1;
 };
 import type { RootState, AppDispatch } from "@/store";
+import { registrationApiUrl } from "@/config/registration-api";
 import { updateVendorBusiness } from "@/store/slices/vendorSlice";
 import { INDIAN_STATES } from "@/lib/constants";
 import { buildAdminAutoLoginUrl } from "@/lib/utils";
@@ -184,7 +185,7 @@ export default function PaymentPendingPage() {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || ""}/vendor/billing/apply-referral`,
+        `${registrationApiUrl || ""}/vendor/billing/apply-referral`,
         {
           method: "POST",
           headers: {
@@ -303,7 +304,7 @@ export default function PaymentPendingPage() {
       }
 
       const orderRes = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || ""}/vendor/billing/create-order`,
+        `${registrationApiUrl || ""}/vendor/billing/create-order`,
         {
           method: "POST",
           headers: {
@@ -355,7 +356,7 @@ export default function PaymentPendingPage() {
           handler: async function (response: RazorpayPaymentResponse) {
             try {
               const verifyRes = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL || ""}/vendor/billing/verify`,
+                `${registrationApiUrl || ""}/vendor/billing/verify`,
                 {
                   method: "POST",
                   headers: {
@@ -397,7 +398,7 @@ export default function PaymentPendingPage() {
                   paymentId: response.razorpay_payment_id,
                   dashboardUrl,
                 });
-                setIsSubmitting(false);
+                window.location.replace(dashboardUrl);
               } else {
                 console.error("Verification failed:", JSON.stringify(verifyData));
                 Swal.fire(
@@ -471,7 +472,7 @@ export default function PaymentPendingPage() {
 
     try {
       const subRes = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || ""}/vendor/billing/subscription/create`,
+        `${registrationApiUrl || ""}/vendor/billing/subscription/create`,
         {
           method: "POST",
           headers: {
@@ -517,7 +518,7 @@ export default function PaymentPendingPage() {
         handler: async function (response: RazorpaySubscriptionResponse) {
           try {
             const verifyRes = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL || ""}/vendor/billing/subscription/verify`,
+              `${registrationApiUrl || ""}/vendor/billing/subscription/verify`,
               {
                 method: "POST",
                 headers: {
@@ -559,7 +560,7 @@ export default function PaymentPendingPage() {
                 dashboardUrl,
                 isUpiAutopay: true,
               });
-              setIsSubmitting(false);
+              window.location.replace(dashboardUrl);
             } else {
               console.error("UPI subscription verification failed:", JSON.stringify(verifyData));
               Swal.fire("Error", verifyData.message || "UPI subscription verification failed.", "error");

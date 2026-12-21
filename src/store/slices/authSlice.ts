@@ -1,4 +1,4 @@
-import { NEXT_PUBLIC_API_URL } from '@/config/variables'
+import { registrationApiUrl as BASE_URL } from '@/config/registration-api'
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
 import axios from 'axios'
 
@@ -23,9 +23,6 @@ const initialState: AuthState = {
   data: null,
   token: getInitialToken(),
 }
-
-
-const BASE_URL = NEXT_PUBLIC_API_URL
 
 
 export const sendOtp = createAsyncThunk<

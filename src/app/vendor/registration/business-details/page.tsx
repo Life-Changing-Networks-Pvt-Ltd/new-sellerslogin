@@ -2043,9 +2043,11 @@ export default function VendorBusinessDetailsPage() {
         if (typeof window !== "undefined") {
           sessionStorage.setItem("vendor_post_payment_redirect", adminRedirectUrl);
 
-          // Always show pricing modal
-          setIsSubmitting(false);
-          setShowPricingModal(true);
+        if (selectedPlanNameState && Number(selectedPlanPriceState) > 0) {
+          router.push("/vendor/registration/payment");
+        } else {
+          window.location.replace(adminRedirectUrl);
+        }
           return;
         } else {
           router.push("/vendor/registration/payment");

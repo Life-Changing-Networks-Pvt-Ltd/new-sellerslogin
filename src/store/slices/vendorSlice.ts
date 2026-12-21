@@ -1,10 +1,10 @@
-import { NEXT_PUBLIC_API_URL } from "@/config/variables";
+import { registrationApiUrl as BASE_URL } from "@/config/registration-api";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 
 
 
-const BASE_URL = NEXT_PUBLIC_API_URL
+
 
 // ------------------------------
 // Async Thunk
