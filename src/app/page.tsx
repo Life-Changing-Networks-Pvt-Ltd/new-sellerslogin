@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LandingPage } from "@/components/landing/LandingPage";
+import AffiliateHome from "@/components/affiliate/AffiliateHome";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createPageMetadata({
@@ -29,7 +29,7 @@ export default function Home() {
           __html: JSON.stringify(websiteSchema).replace(/</g, "\\u003c"),
         }}
       />
-      <LandingPage />
+      <AffiliateHome />
     </>
   );
 }
