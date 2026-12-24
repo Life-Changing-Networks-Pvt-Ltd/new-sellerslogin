@@ -2,15 +2,26 @@
 
 import Link from "next/link";
 import { Sticker } from "./Doodle";
-import { BUSINESS_PARTNER_BENEFITS } from "@/lib/partner-tiers";
+import {
+  BUSINESS_PARTNER_BENEFITS,
+  plans as defaultPlans,
+  type PartnerPlan,
+} from "@/lib/partner-tiers";
 import type { BusinessPartnerType } from "./PartnerEnquiryModal";
 
 /** Showcases the 3 SellersLogin partner types with direct signup vs enquiry modal actions. */
 export function PartnerTypesSection({
   onEnquire,
+  categories = defaultPlans,
 }: {
   onEnquire: (type: BusinessPartnerType) => void;
+  categories?: PartnerPlan[];
 }) {
+  const rateLine = categories.map((c) => `${c.name} (${c.rate}%)`).join(", ");
+  const badgeLine = [...categories]
+    .reverse()
+    .map((c) => c.name)
+    .join(" · ");
   return (
     <section id="partner-types" className="border-b border-lilac bg-mist/60">
       <div className="mx-auto max-w-[1140px] px-5 py-14 sm:py-20">
@@ -32,7 +43,7 @@ export function PartnerTypesSection({
           <article className="flex flex-col rounded-3xl border border-lilac bg-white p-6 shadow-xs">
             <div className="flex items-start justify-between gap-3">
               <span className="rounded-full bg-mist px-3 py-1 text-xs font-bold text-plum">
-                Macro · Micro · Standard
+                {badgeLine}
               </span>
               <Sticker icon="plane" classes="size-14 shrink-0" />
             </div>
@@ -40,15 +51,15 @@ export function PartnerTypesSection({
               Affiliate / Influencer / Brand Ambassador
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Earn recurring commissions across Standard (15%), Micro (25%), and
-              Macro (35%) categories on eligible referred sales.
+              Earn recurring commissions across {rateLine} categories on
+              eligible referred sales.
             </p>
             <ul className="my-5 space-y-2.5 text-sm text-slate-700">
               {[
-                "Standard (15%), Micro (25%) & Macro (35%) tiers",
+                `${rateLine} tiers`,
                 "Instant registration form & dashboard access",
                 "Personal referral links & live tracking",
-                "Creator tools & service discounts on Micro/Macro",
+                "Creator tools & service discounts on higher tiers",
               ].map((item) => (
                 <li key={item} className="flex gap-2">
                   <span className="text-plum">✓</span>

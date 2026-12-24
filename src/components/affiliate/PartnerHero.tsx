@@ -3,7 +3,7 @@
 import { PartnerBackdrop } from "./Doodle";
 import { action } from "./Studio";
 
-export function PartnerHero() {
+export function PartnerHero({ maxRate = 35 }: { maxRate?: number }) {
   return (
     <section className="relative isolate overflow-hidden border-b border-lilac bg-linear-to-b from-white to-mist px-5 py-16 text-center sm:py-24 lg:py-28">
       <PartnerBackdrop variant="partner" />
@@ -13,7 +13,7 @@ export function PartnerHero() {
         <span className="text-[#8738ce]">recurring income.</span>
       </h1>
       <p className="mx-auto mt-6 max-w-[580px] text-base leading-relaxed text-slate-600 sm:text-lg">
-        Introduce sellers to your audience and earn up to 35% of eligible
+        Introduce sellers to your audience and earn up to {maxRate}% of eligible
         referred sales.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

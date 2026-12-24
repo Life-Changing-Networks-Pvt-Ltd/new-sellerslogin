@@ -6,7 +6,16 @@ export default function SignInForm() {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const email = String(new FormData(event.currentTarget).get("email") || "").trim();
-        window.location.assign(window.location.hostname === "localhost" ? `http://localhost:5173/sign-in#email=${encodeURIComponent(email)}` : `https://admin.sellerslogin.com/sign-in#email=${encodeURIComponent(email)}`);
+        const params = new URLSearchParams({
+            email,
+            source: window.location.hostname || "sellerslogin.com",
+            fromPage: window.location.pathname || "/",
+        });
+        const targetUrl =
+            window.location.hostname === "localhost"
+                ? `http://localhost:5173/sign-in#${params.toString()}`
+                : `https://admin.sellerslogin.com/sign-in#${params.toString()}`;
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
     };
     return (
         <form onSubmit={handleSubmit} className="mt-6">

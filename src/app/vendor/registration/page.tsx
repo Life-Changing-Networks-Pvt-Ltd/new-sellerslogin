@@ -9,6 +9,8 @@ import { useDispatch } from "react-redux";
 import Swal from "sweetalert2";
 import { Input } from "@/components/ui/input";
 import { NEXT_PUBLIC_ADMIN_APP_URL, NEXT_PUBLIC_SUPPORT_EMAIL } from "@/config/variables";
+import { registrationApiUrl } from "@/config/registration-api";
+import { useRegistrationJourneyTracker } from "@/lib/registrationAnalytics";
 import type { AppDispatch } from "@/store";
 import {
   resetOtpState,
@@ -42,6 +44,32 @@ const emptyEmailOtp = ["", "", "", "", "", ""];
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VENDOR_REG_META_KEY = "vendor_registration_meta_v1";
 const VENDOR_REG_DRAFT_KEY = "vendor_registration_draft_v1";
+const REFERRAL_KEY = "vendor_partner_referral_v1";
+const validReferral = (code: string) => /^[A-Z0-9]{4,15}$/.test(code);
+type Referral = { code: string; link: string; click: string };
+async function checkReferral(code: string): Promise<boolean | null> {
+  if (!registrationApiUrl) return null;
+  try {
+    const response = await fetch(registrationApiUrl.replace(/\/+$/, "") + "/affiliate/public/referral/check", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }), signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return typeof data.valid === "boolean" ? data.valid : null;
+  } catch { return null; }
+}
+async function trackReferral(ref: Referral): Promise<Referral> {
+  if (!validReferral(ref.code) || ref.click || !registrationApiUrl) return ref;
+  try {
+    const response = await fetch(registrationApiUrl.replace(/\/+$/, "") + "/affiliate/public/referral/visit", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: ref.code, link: ref.link }), signal: AbortSignal.timeout(5000),
+    });
+    const data = await response.json();
+    return response.ok && typeof data.click === "string" ? { ...ref, click: data.click } : ref;
+  } catch { return ref; }
+}
 
 const isEmailStep = (stage: RegistrationStage) =>
   stage === "email-entry" || stage === "email-otp";
@@ -94,6 +122,44 @@ export default function VendorRegistrationPage() {
   const [isVerifyingPhoneOtp, setIsVerifyingPhoneOtp] = useState(false);
 
   const [email, setEmail] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const referralRef = useRef<Referral>({ code: "", link: "", click: "" });
+  const referralVisit = useRef<Promise<Referral> | null>(null);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const incoming = (query.get("ref") || "").trim().toUpperCase();
+    let ref: Referral = { code: "", link: "", click: "" };
+    try {
+      if (validReferral(incoming)) {
+        const link = (query.get("link") || "").slice(0, 64);
+        const prior = JSON.parse(sessionStorage.getItem(REFERRAL_KEY) || "null");
+        ref = prior?.code === incoming && prior?.link === link ? prior : { code: incoming, link, click: "" };
+      } else {
+        const prior = JSON.parse(sessionStorage.getItem(REFERRAL_KEY) || "null");
+        if (prior && validReferral(prior.code)) ref = prior;
+      }
+    } catch { /* Storage is optional. */ }
+    referralRef.current = ref;
+    setReferralCode(ref.code);
+    if (ref.code) {
+      referralVisit.current = trackReferral(ref).then(tracked => {
+        if (referralRef.current.code === tracked.code && referralRef.current.link === tracked.link) {
+          referralRef.current = tracked;
+          try { sessionStorage.setItem(REFERRAL_KEY, JSON.stringify(tracked)); } catch {}
+        }
+        return tracked;
+      });
+    }
+  }, []);
+  const changeReferral = (value: string) => {
+    const code = value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,15);
+    setReferralCode(code);
+    if (referralRef.current.code !== code) {
+      referralRef.current = { code, link: "", click: "" };
+      referralVisit.current = null;
+    }
+    try { sessionStorage.setItem(REFERRAL_KEY, JSON.stringify(referralRef.current)); } catch {}
+  };
   const [emailOtp, setEmailOtp] = useState<string[]>(emptyEmailOtp);
   const [isSendingEmailOtp, setIsSendingEmailOtp] = useState(false);
   const [isVerifyingEmailOtp, setIsVerifyingEmailOtp] = useState(false);
@@ -105,6 +171,14 @@ export default function VendorRegistrationPage() {
 
   const [selectedPlanName, setSelectedPlanName] = useState<string | null>(null);
   const [selectedPlanPrice, setSelectedPlanPrice] = useState<string | null>(null);
+
+  useRegistrationJourneyTracker({
+    stage,
+    phone: phone ? `${selectedCountry?.dialCode || ""}${phone.replace(/\D/g, "")}` : "",
+    countryCode: selectedCountry?.dialCode || "",
+    email: email.trim().toLowerCase(),
+    planName: selectedPlanName || "",
+  });
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -477,6 +551,36 @@ export default function VendorRegistrationPage() {
     focusEmailOtpInput(Math.min(pastedOtp.length, 6) - 1);
   };
 
+  const showRegistrationError = async (message: string) => {
+    const isAlreadyRegistered =
+      /already verified|already registered|please sign in/i.test(message);
+    if (!isAlreadyRegistered) {
+      Swal.fire("Error", message, "error");
+      return;
+    }
+
+    const emailMatch = message.match(/Your email id is\s+([^\s.]+@[^\s.]+\.[^\s.]+)/i);
+    const matchedEmail = emailMatch?.[1] || "";
+    const baseSignInUrl = adminLoginUrl.includes("/sign-in")
+      ? adminLoginUrl
+      : `${adminLoginUrl.replace(/\/+$/, "")}/sign-in`;
+    const targetUrl = matchedEmail
+      ? `${baseSignInUrl}#email=${encodeURIComponent(matchedEmail)}`
+      : baseSignInUrl;
+
+    const result = await Swal.fire({
+      icon: "info",
+      title: "Account already exists",
+      text: message,
+      showCancelButton: true,
+      confirmButtonText: "Sign in",
+      cancelButtonText: "Close",
+    });
+    if (result.isConfirmed && typeof window !== "undefined") {
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const sendPhoneOtpRequest = async () => {
     if (!selectedCountry || !isPhoneValid) {
       Swal.fire("Warning", "Please enter a valid WhatsApp number.", "warning");
@@ -503,7 +607,7 @@ export default function VendorRegistrationPage() {
         typeof error === "string"
           ? error
           : (error as { message?: string })?.message ?? "Failed to send OTP. Please try again.";
-      Swal.fire("Error", message, "error");
+      await showRegistrationError(message);
       return false;
     } finally {
       setIsSendingPhoneOtp(false);
@@ -560,7 +664,7 @@ export default function VendorRegistrationPage() {
           ? error
           : (error as { message?: string })?.message ??
             "Something went wrong while verifying OTP. Please try again.";
-      Swal.fire("Error", message, "error");
+      await showRegistrationError(message);
     } finally {
       setIsVerifyingPhoneOtp(false);
       dispatch(resetOtpState());
@@ -620,16 +724,30 @@ export default function VendorRegistrationPage() {
       return;
     }
 
+    if (referralCode && !validReferral(referralCode)) {
+      Swal.fire("Warning", "Enter a valid 4-15 character referral code or clear the optional field.", "warning");
+      return;
+    }
     setIsVerifyingEmailOtp(true);
 
     try {
+      await referralVisit.current;
+      const ref = referralRef.current;
+      const tracked = ref.link && !ref.click ? await trackReferral(ref) : ref;
+      if (tracked.code && await checkReferral(tracked.code) === false) {
+        Swal.fire("Invalid referral", "This partner referral code is not active. Correct it or clear the optional field to continue.", "warning");
+        return;
+      }
       await dispatch(
         verifyEmailOtp({
           email: normalizedEmail,
           otp: normalizedOtp,
+          referralCode: tracked.code || undefined,
+          referralClick: tracked.click || undefined,
         }),
       ).unwrap();
 
+      sessionStorage.removeItem(REFERRAL_KEY);
       sessionStorage.setItem("vendor_email", normalizedEmail);
       sessionStorage.setItem("vendor_email", normalizedEmail);
       sessionStorage.removeItem("vendor_registration_step");
@@ -710,6 +828,11 @@ export default function VendorRegistrationPage() {
           </p>
 
           <div className="my-8 border-t border-slate-200" />
+          <div className="mb-6 space-y-2">
+            <label htmlFor="partner-referral" className="text-sm font-semibold text-slate-700">Partner referral code (optional)</label>
+            <Input id="partner-referral" value={referralCode} onChange={e => changeReferral(e.target.value)} placeholder="Enter referral code" maxLength={15} autoComplete="off" disabled={isVerifyingEmailOtp} />
+            {referralCode && <p className="text-xs text-slate-500">This code will be used to attribute your registration to a partner.</p>}
+          </div>
 
           {!currentEmailStep ? (
             stage === "phone-otp" ? (

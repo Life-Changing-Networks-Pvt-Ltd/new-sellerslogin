@@ -16,11 +16,19 @@ const createUuid = () =>
 const getVisitorId = () => {
   if (typeof window === "undefined") return "";
   const key = `${STORAGE_PREFIX}_visitor`;
-  const existing = window.sessionStorage.getItem(key);
-  if (existing) return existing;
-  const value = createUuid();
-  window.sessionStorage.setItem(key, value);
-  return value;
+  try {
+    const existing = window.localStorage.getItem(key);
+    if (existing) return existing;
+    const value = createUuid();
+    window.localStorage.setItem(key, value);
+    return value;
+  } catch {
+    const existing = window.sessionStorage.getItem(key);
+    if (existing) return existing;
+    const value = createUuid();
+    window.sessionStorage.setItem(key, value);
+    return value;
+  }
 };
 
 const getSessionId = () => {
@@ -73,7 +81,15 @@ export function WebsiteAnalyticsTracker() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (typeof window === "undefined" || pathname === "/payments/chinaindiasourcing") return;
+    if (
+      typeof window === "undefined" ||
+      pathname === "/payments/chinaindiasourcing" ||
+      pathname?.startsWith("/vendor/registration")
+    ) {
+      return;
+    }
+    // Avoid double-tracking when the external tracker.js script is mounted in <head>.
+    if (document.querySelector('script[src*="/website/tracker.js"]')) return;
 
     const page = `${pathname || "/"}${window.location.search || ""}`;
     const landingKey = `${STORAGE_PREFIX}_landing`;

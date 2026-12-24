@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { SUPPORT_EMAIL } from "@/lib/partner-tiers";
+import { trackPartnerActivity } from "@/lib/partnerRegistrationAnalytics";
 
 export type BusinessPartnerType =
   | "Authorised Channel Partner"
@@ -102,6 +103,16 @@ export function PartnerEnquiryModal({
         );
       }
       setSent(true);
+      trackPartnerActivity({
+        eventType: "enquiry_submitted",
+        stage: "partner-overview",
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        enteredCity: territory.trim(),
+        planGroup: partnerType,
+        metadata: { company: company.trim(), investment: isChannel ? investment : "" },
+      });
       setName("");
       setEmail("");
       setPhone("");
@@ -109,11 +120,21 @@ export function PartnerEnquiryModal({
       setTerritory("");
       setMessage("");
     } catch (err) {
-      setError(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Unable to send your enquiry right now.",
-      );
+          : "Unable to send your enquiry right now.";
+      setError(msg);
+      trackPartnerActivity({
+        eventType: "enquiry_failed",
+        stage: "partner-overview",
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        enteredCity: territory.trim(),
+        planGroup: partnerType,
+        message: msg,
+      });
     } finally {
       setSubmitting(false);
     }

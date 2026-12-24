@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import VendorMarketingLayout from "@/components/vendor/VendorMarketingLayout";
+import { useRegistrationJourneyTracker } from "@/lib/registrationAnalytics";
 
 export default function ThankYouPage() {
+  useRegistrationJourneyTracker({
+    stage: "thankyou",
+    completed: true,
+  });
   return (
     <VendorMarketingLayout>
       <main className="vendor-section">

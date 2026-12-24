@@ -13,9 +13,12 @@ import {
   creatorTier,
   estimate,
   explainTier,
+  formatRequirementRange,
   normalizeSocialUrl,
-  plans,
+  plans as defaultPlans,
+  type PartnerPlan,
 } from "@/lib/partner-tiers";
+import { trackPartnerActivity } from "@/lib/partnerRegistrationAnalytics";
 
 export { creatorTier, estimate };
 
@@ -53,39 +56,44 @@ function SocialIcon({ platform }: { platform: string }) {
   );
 }
 
-function AudienceGuide({ tier }: { tier: number }) {
+function AudienceGuide({
+  tier,
+  categories,
+}: {
+  tier: number;
+  categories: PartnerPlan[];
+}) {
   const highlight = (i: number) =>
     tier === i ? "bg-mist text-plum font-semibold" : "text-slate-700";
+  const categoryList = categories.length ? categories : defaultPlans;
   return (
     <div className="mt-7 overflow-x-auto">
       <table className="w-full text-center text-[11px] sm:text-sm">
         <caption className="sr-only">
-          Standard, Micro and Macro influencer eligibility
+          Partner category eligibility and commission rates
         </caption>
         <thead>
           <tr>
             <th scope="col" className="py-2 pr-2 text-left sm:pr-3">
               Influencer tier
             </th>
-            {[0, 1, 2].map((i) => (
+            {categoryList.map((plan, i) => (
               <th
                 scope="col"
-                key={i}
+                key={plan.id || plan.name}
                 className={
-                  "rounded-t-xl px-1.5 py-2 sm:w-[22%] sm:whitespace-nowrap sm:px-2 " +
+                  "rounded-t-xl px-1.5 py-2 sm:whitespace-nowrap sm:px-2 " +
                   highlight(i)
                 }
               >
-                {plans[i].name} · {plans[i].rate}%
+                {plan.name} · {plan.rate}%
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {audiences.map(({ platform, metric, standardMax, macroMin }) => {
-            const standardLimit = standardMax.toLocaleString("en-IN");
-            const microTop = (macroMin - 1).toLocaleString("en-IN");
-            const macroLimit = macroMin.toLocaleString("en-IN");
+          {audiences.map(({ platform, metric }) => {
+            const isYoutube = platform === "YouTube";
             return (
               <tr key={platform} className="border-t border-slate-100">
                 <th scope="row" className="py-2.5 pr-2 text-left sm:pr-3">
@@ -99,22 +107,30 @@ function AudienceGuide({ tier }: { tier: number }) {
                     </span>
                   </span>
                 </th>
-                <td className={"px-1.5 sm:whitespace-nowrap sm:px-2 " + highlight(0)}>
-                  Below {standardLimit}
-                </td>
-                <td className={"px-1.5 sm:whitespace-nowrap sm:px-2 " + highlight(1)}>
-                  {standardLimit} – {microTop}
-                </td>
-                <td className={"px-1.5 sm:whitespace-nowrap sm:px-2 " + highlight(2)}>
-                  {macroLimit}+
-                </td>
+                {categoryList.map((plan, i) => {
+                  const req = plan.requirements;
+                  const text = req
+                    ? formatRequirementRange(
+                        isYoutube ? req.youtubeMin : req.instagramMin,
+                        isYoutube ? req.youtubeMax : req.instagramMax,
+                      )
+                    : "—";
+                  return (
+                    <td
+                      key={plan.id || plan.name}
+                      className={"px-1.5 sm:whitespace-nowrap sm:px-2 " + highlight(i)}
+                    >
+                      {text}
+                    </td>
+                  );
+                })}
               </tr>
             );
           })}
         </tbody>
       </table>
       <p className="mt-3 text-sm leading-relaxed text-slate-600">
-        Reach either threshold for Macro or Micro. Below both? You’re Standard.
+        Reach either threshold for higher partner tiers. Below all thresholds? You’re {categoryList[0]?.name || "Standard"}.
       </p>
     </div>
   );
@@ -122,17 +138,22 @@ function AudienceGuide({ tier }: { tier: number }) {
 
 export function Programme({
   onEnquire,
+  categories = defaultPlans,
 }: {
   onEnquire: (type: BusinessPartnerType) => void;
+  categories?: PartnerPlan[];
 }) {
-  const [tier, select] = useState(1);
+  const planList = categories.length ? categories : defaultPlans;
+  const [tier, select] = useState(Math.min(1, planList.length - 1));
   const [volume, setVolume] = useState(1000000);
-  const { name, rate } = plans[tier];
+  const activeTier = Math.min(tier, planList.length - 1);
+  const { name, rate } = planList[activeTier];
   const { earnings } = estimate(volume, rate);
+  const maxRate = Math.max(...planList.map((p) => p.rate));
   return (
     <>
-      <PartnerHero />
-      <PartnerTypesSection onEnquire={onEnquire} />
+      <PartnerHero maxRate={maxRate} />
+      <PartnerTypesSection categories={planList} onEnquire={onEnquire} />
       <section
         className={wrap + " grid items-center gap-10 lg:grid-cols-2 lg:gap-16"}
       >
@@ -150,7 +171,7 @@ export function Programme({
             Introduce businesses to SellersLogin. Each time a referred seller
             makes an eligible sale, you earn a share of total referred sales.
           </p>
-          <AudienceGuide tier={tier} />
+          <AudienceGuide tier={activeTier} categories={planList} />
           <div className="mt-6 flex gap-5 items-center flex-wrap">
             <a className={action} href="#apply">
               Become a partner →
@@ -169,7 +190,7 @@ export function Programme({
             <button
               className="cursor-pointer text-sm text-slate-600 underline"
               onClick={() => {
-                select(1);
+                select(Math.min(1, planList.length - 1));
                 setVolume(1000000);
               }}
             >
@@ -177,15 +198,18 @@ export function Programme({
             </button>
           </div>
           <div
-            className="my-5 grid grid-cols-3 rounded-2xl p-1 bg-mist"
+            className="my-5 grid gap-1 rounded-2xl p-1 bg-mist"
+            style={{
+              gridTemplateColumns: `repeat(${planList.length}, minmax(0, 1fr))`,
+            }}
             role="group"
             aria-label="Partner type"
           >
-            {plans.map((plan, i) => (
+            {planList.map((plan, i) => (
               <button
                 className={tabs}
-                key={plan.name}
-                aria-pressed={tier === i}
+                key={plan.id || plan.name}
+                aria-pressed={activeTier === i}
                 onClick={() => select(i)}
               >
                 {plan.name}
@@ -254,9 +278,9 @@ export function Programme({
             ambassador.
           </p>
           <div className="grid gap-4 lg:grid-cols-3 mt-8">
-            {plans.map((plan, i) => (
+            {planList.map((plan, i) => (
               <article
-                key={plan.name}
+                key={plan.id || plan.name}
                 className="flex flex-col rounded-3xl border border-lilac bg-white p-6"
               >
                 <div className="flex items-center justify-between">
@@ -264,7 +288,7 @@ export function Programme({
                     {plan.name}
                   </h3>
                   <Sticker
-                    icon={(["link", "plane", "trophy"] as const)[i]}
+                    icon={(["link", "plane", "trophy"] as const)[Math.min(i, 2)]}
                     classes="size-16"
                   />
                 </div>
@@ -301,15 +325,17 @@ export function Programme({
           </p>
         </div>
       </section>
-      <Application onSelectTier={select} />
+      <Application categories={planList} onSelectTier={select} />
     </>
   );
 }
 
 function Application({
   onSelectTier,
+  categories = defaultPlans,
 }: {
   onSelectTier: (tier: number) => void;
+  categories?: PartnerPlan[];
 }) {
   const [links, setLinks] = useState(["", ""]);
   const [counts, setCounts] = useState(["", ""]);
@@ -327,8 +353,9 @@ function Application({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [submitted]);
   const igCount = counts[1] !== "" ? Number(counts[1]) : 0;
-  const tier = creatorTier(ytCount, igCount);
-  const plan = plans[tier];
+  const planList = categories.length ? categories : defaultPlans;
+  const tier = creatorTier(ytCount, igCount, planList);
+  const plan = planList[tier] || planList[0];
   const platforms = audiences.map(({ platform }) => platform);
   const normalizedLinks = platforms.map((p, i) =>
     normalizeSocialUrl(links[i], p),
@@ -356,10 +383,25 @@ function Application({
     mark(true);
     if (!canApply) {
       setSubmitted(false);
+      trackPartnerActivity({
+        eventType: "tier_check_validation_error",
+        stage: "partner-overview",
+        message: "Invalid YouTube or Instagram link/count on tier calculator",
+      });
       return;
     }
     setSubmitted(true);
     onSelectTier(tier);
+    trackPartnerActivity({
+      eventType: "tier_checked",
+      stage: "partner-overview",
+      planGroup: plan.name,
+      commissionRate: plan.rate,
+      youtubeProfile: normalizedLinks[0] || "",
+      youtubeSubscribers: ytCount,
+      instagramProfile: normalizedLinks[1] || "",
+      instagramFollowers: igCount,
+    });
   };
   return (
     <section
@@ -474,7 +516,7 @@ function Application({
               </button>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              {explainTier(tier, ytCount, igCount, hasProfiles)}
+              {explainTier(tier, ytCount, igCount, hasProfiles, planList)}
             </p>
             <ul className="mt-4 space-y-2 rounded-2xl bg-mist p-4 text-sm text-slate-700">
               {plan.benefits.map((benefit) => (
@@ -487,6 +529,18 @@ function Application({
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 href={joinHref}
+                onClick={() =>
+                  trackPartnerActivity({
+                    eventType: "continue_to_registration",
+                    stage: "partner-overview",
+                    planGroup: plan.name,
+                    commissionRate: plan.rate,
+                    youtubeProfile: normalizedLinks[0] || "",
+                    youtubeSubscribers: ytCount,
+                    instagramProfile: normalizedLinks[1] || "",
+                    instagramFollowers: igCount,
+                  })
+                }
                 className={action + " flex-1 whitespace-nowrap text-center text-sm"}
               >
                 Continue to registration →
@@ -511,8 +565,10 @@ function Application({
 
 export function Partnerships({
   onEnquire,
+  categories = defaultPlans,
 }: {
   onEnquire: (type: BusinessPartnerType) => void;
+  categories?: PartnerPlan[];
 }) {
   const [month, change] = useState(1);
   const history = [
@@ -521,7 +577,8 @@ export function Partnerships({
     [18, 10, 1500000],
   ];
   const [signups, active, volume] = history[month];
-  const { earnings } = estimate(volume, plans[1].rate);
+  const samplePlan = categories[1] || categories[0] || defaultPlans[1];
+  const { earnings } = estimate(volume, samplePlan.rate);
   return (
     <>
       <section
@@ -575,7 +632,7 @@ export function Partnerships({
             ))}
           </dl>
           <p className="mt-3 text-xs text-slate-600">
-            Example only · {plans[1].rate}% Micro share of eligible referred sales
+            Example only · {samplePlan.rate}% {samplePlan.name} share of eligible referred sales
           </p>
         </div>
       </section>

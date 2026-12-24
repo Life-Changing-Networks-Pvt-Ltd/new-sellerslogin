@@ -178,7 +178,7 @@ export function Launch() {
               <div className="mt-6 flex items-center gap-4 flex-wrap">
                 <a
                   className={action}
-                  href="https://sellerslogin.com/vendor/registration"
+                  href="/vendor/registration"
                 >
                   Create your store
                 </a>

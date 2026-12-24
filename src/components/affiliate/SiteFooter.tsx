@@ -5,7 +5,7 @@ import { FooterSupportSection } from "./FooterSupportSection";
 
 const site = "https://sellerslogin.com";
 const partnerLogin = "https://affiliate.sellerslogin.com/";
-const register = site + "/vendor/registration";
+const register = "/vendor/registration";
 
 type FooterGroup = {
   title: string;

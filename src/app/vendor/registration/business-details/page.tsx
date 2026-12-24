@@ -20,6 +20,10 @@ import type { AppDispatch, RootState } from "@/store";
 import { updateVendorBusiness } from "@/store/slices/vendorSlice";
 import { uploadFileToMedia } from "@/lib/media-upload";
 import {
+  markRegistrationCompleted,
+  useRegistrationJourneyTracker,
+} from "@/lib/registrationAnalytics";
+import {
   NEXT_PUBLIC_ADMIN_APP_URL,
   NEXT_PUBLIC_COMPLETE_FEATURES_URL,
   NEXT_PUBLIC_SUPPORT_EMAIL,
@@ -757,6 +761,23 @@ export default function VendorBusinessDetailsPage() {
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [currency, setCurrency] = useState<"INR" | "USD">("INR");
   const [billingCycle] = useState(defaultBillingCycle);
+  const [trackedIdentity, setTrackedIdentity] = useState({ email: "", phone: "" });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setTrackedIdentity({
+        email: sessionStorage.getItem("vendor_email") || "",
+        phone: sessionStorage.getItem("vendor_phone") || "",
+      });
+    }
+  }, []);
+
+  useRegistrationJourneyTracker({
+    stage: `business-details:${currentStep}`,
+    email: trackedIdentity.email,
+    phone: trackedIdentity.phone,
+    planName: selectedPlanNameState || "",
+  });
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -2046,6 +2067,15 @@ export default function VendorBusinessDetailsPage() {
         if (selectedPlanNameState && Number(selectedPlanPriceState) > 0) {
           router.push("/vendor/registration/payment");
         } else {
+          markRegistrationCompleted({
+            stage: "completed",
+            email: form.email || trackedIdentity.email,
+            phone: form.phone_no || trackedIdentity.phone,
+            vendorId: String(vendorData?._id || vendorData?.id || ""),
+            businessName: form.name,
+            planName: selectedPlanNameState || "",
+            completed: true,
+          });
           window.location.replace(adminRedirectUrl);
         }
           return;

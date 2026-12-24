@@ -3,7 +3,15 @@ import SignInForm from "./SignInForm";
 import Image from "next/image";
 import Link from "next/link";
 import { PartnerBackdrop, Sticker } from "./Doodle";
+import { HeroTypewriter, type TypewriterItem } from "./HeroTypewriter";
 import { SiteFooter } from "./SiteFooter";
+
+const HERO_PHRASES: TypewriterItem[] = [
+  { text: "for all type of sellers", className: "text-[#7030a0]" },
+  { text: "for WhatsApp marketing", className: "text-[#16a34a]" },
+  { text: "for email marketing", className: "text-[#2563eb]" },
+  { text: "for voice marketing", className: "text-[#e11d48]" },
+];
 
 export default function AffiliateHome() {
   return (
@@ -14,7 +22,7 @@ export default function AffiliateHome() {
             <Image src="/brand.svg" width={36} height={36} alt="" />
             SellersLogin
           </Link>
-          <a href="https://admin.sellerslogin.com" className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
+          <a href="https://admin.sellerslogin.com" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
           <nav aria-label="Main navigation" className="hidden sm:flex flex-wrap items-center gap-4 text-sm font-medium">
             <Link href="/partner">Become our Partner</Link>
           </nav>
@@ -28,7 +36,10 @@ export default function AffiliateHome() {
               <div>
                 <p className="text-sm font-semibold uppercase tracking-widest text-[#7030a0]">SellersLogin</p>
                 <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-                  A complete dashboard <span className="text-[#7030a0]">for all type of sellers</span>
+                  A complete dashboard{" "}
+                  <span className="block">
+                    <HeroTypewriter items={HERO_PHRASES} />
+                  </span>
                 </h1>
                 <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
                   Build a storefront, take payments and track every order from the first click to delivery.
@@ -48,7 +59,9 @@ export default function AffiliateHome() {
                   </p>
                   <a
                     className="group mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-[#7030a0] bg-white px-4 py-2.5 text-sm font-semibold text-[#7030a0] shadow-xs transition hover:bg-[#7030a0] hover:text-white"
-                    href="https://sellerslogin.com/vendor/registration"
+                    href="/vendor/registration"
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
                     <span>
                       Get Started for{" "}
@@ -80,7 +93,7 @@ export default function AffiliateHome() {
                   </p>
                 </div>
                 <a
-                  href="https://sellerslogin.com/complete-features"
+                  href="/complete-features"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#d6bdf5] bg-white px-4 py-2.5 text-sm font-semibold text-[#7030a0] transition hover:bg-[#7030a0] hover:text-white"
                 >
                   Explore features <span aria-hidden="true">→</span>

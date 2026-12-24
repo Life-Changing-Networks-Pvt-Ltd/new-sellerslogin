@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ArrowLeft, Home, Loader2, MoreHorizontal, RotateCw, Send, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import {
@@ -72,6 +73,12 @@ function SellersLoginAvatar() {
 }
 
 export function NeedHelpButton() {
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+  return <NeedHelpButtonContent />;
+}
+
+function NeedHelpButtonContent() {
   const [isOpen, setIsOpen] = useState(false);
   const [content, setContent] = useState<HelpChatContent | null>(null);
   const [loading, setLoading] = useState(false);

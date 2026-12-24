@@ -26,6 +26,10 @@ import { updateVendorBusiness } from "@/store/slices/vendorSlice";
 import { INDIAN_STATES } from "@/lib/constants";
 import { buildAdminAutoLoginUrl } from "@/lib/utils";
 import { billingCycleLabels, defaultBillingCycle } from "@/lib/pricingData";
+import {
+  markRegistrationCompleted,
+  useRegistrationJourneyTracker,
+} from "@/lib/registrationAnalytics";
 
 type AuthVendor = {
   name?: string;
@@ -145,6 +149,15 @@ export default function PaymentPendingPage() {
   const finalPrice = Math.round(numericPrice * finalMultiplier);
   const finalOriginalPrice = Math.round(originalPrice * finalMultiplier);
 
+  useRegistrationJourneyTracker({
+    stage: paymentSuccess ? "completed" : "payment",
+    email: effectiveVendorEmail,
+    phone: vendorPhone || authUser?.phone_no || authUser?.phone || "",
+    businessName: authUser?.business_name || authUser?.name || "",
+    planName: selectedPlanName,
+    completed: Boolean(paymentSuccess),
+  });
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
@@ -248,6 +261,14 @@ export default function PaymentPendingPage() {
       }
     }
     
+    markRegistrationCompleted({
+      stage: "completed",
+      email: effectiveVendorEmail,
+      phone: vendorPhone || authUser?.phone_no || authUser?.phone || "",
+      businessName: authUser?.business_name || authUser?.name || "",
+      planName: selectedPlanName,
+      completed: true,
+    });
     if (adminRedirectUrl) {
       window.location.replace(adminRedirectUrl);
     } else {
@@ -397,6 +418,14 @@ export default function PaymentPendingPage() {
                   amount: finalPrice,
                   paymentId: response.razorpay_payment_id,
                   dashboardUrl,
+                });
+                markRegistrationCompleted({
+                  stage: "completed",
+                  email: enabledEmail || effectiveVendorEmail,
+                  phone: vendorPhone || authUser?.phone_no || authUser?.phone || "",
+                  businessName: authUser?.business_name || authUser?.name || "",
+                  planName: selectedPlanName,
+                  completed: true,
                 });
                 window.location.replace(dashboardUrl);
               } else {
@@ -559,6 +588,14 @@ export default function PaymentPendingPage() {
                 paymentId: response.razorpay_payment_id,
                 dashboardUrl,
                 isUpiAutopay: true,
+              });
+              markRegistrationCompleted({
+                stage: "completed",
+                email: enabledEmail || effectiveVendorEmail,
+                phone: vendorPhone || authUser?.phone_no || authUser?.phone || "",
+                businessName: authUser?.business_name || authUser?.name || "",
+                planName: selectedPlanName,
+                completed: true,
               });
               window.location.replace(dashboardUrl);
             } else {

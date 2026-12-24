@@ -81,15 +81,15 @@ export const sendEmailOtp = createAsyncThunk<
 
 export const verifyEmailOtp = createAsyncThunk<
   any,
-  { email: string; otp: string },
+  { email: string; otp: string; referralCode?: string; referralClick?: string },
   { rejectValue: string; state: any }
->('auth/verifyEmailOtp', async ({ email, otp }, { rejectWithValue, getState }) => {
+>('auth/verifyEmailOtp', async ({ email, otp, referralCode, referralClick }, { rejectWithValue, getState }) => {
   try {
     const state = getState()
     const token = state?.auth?.token
     const response = await axios.post(
       `${BASE_URL}/vendors/verify-email-otp`,
-      { email, otp },
+      { email, otp, ...(referralCode ? { referralCode } : {}), ...(referralClick ? { referralClick } : {}) },
       { headers: { Authorization: `Bearer ${token}` } }
     )
     return response.data

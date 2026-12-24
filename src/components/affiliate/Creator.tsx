@@ -7,17 +7,41 @@ import {
   type BusinessPartnerType,
 } from "./PartnerEnquiryModal";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { action } from "./Studio";
+import {
+  trackPartnerActivity,
+  usePartnerJourneyExitTracker,
+} from "@/lib/partnerRegistrationAnalytics";
+
+import type { PartnerPlan } from "@/lib/partner-tiers";
 
 const channels = ["WhatsApp", "Email", "Social post"];
-export function Creator() {
+export function Creator({ categories }: { categories?: PartnerPlan[] }) {
   const [name, edit] = useState("Asha");
   const [channel, choose] = useState(0);
   const [status, notify] = useState("");
   const [stage, move] = useState(1);
   const [enquiryType, setEnquiryType] =
     useState<BusinessPartnerType | null>(null);
+
+  usePartnerJourneyExitTracker({ stage: "partner-overview" });
+
+  useEffect(() => {
+    trackPartnerActivity({
+      eventType: "step_enter",
+      stage: "partner-overview",
+    });
+  }, []);
+
+  const handleOpenEnquiry = (type: BusinessPartnerType) => {
+    setEnquiryType(type);
+    trackPartnerActivity({
+      eventType: "enquiry_modal_open",
+      stage: "partner-overview",
+      planGroup: type,
+    });
+  };
   const greeting = name.trim() || "there";
   const pitch = [
     "Hi " +
@@ -34,7 +58,7 @@ export function Creator() {
     "\n[Add your referral link]";
   return (
     <main>
-      <Programme onEnquire={setEnquiryType} />
+      <Programme categories={categories} onEnquire={handleOpenEnquiry} />
       <section id="draft" className="bg-mist px-5 py-16">
         <div className="mx-auto max-w-[1100px] grid gap-10 lg:grid-cols-2 items-center">
           <div>
@@ -153,7 +177,7 @@ export function Creator() {
           }
         </div>
       </section>
-      <Partnerships onEnquire={setEnquiryType} />
+      <Partnerships categories={categories} onEnquire={handleOpenEnquiry} />
       {enquiryType ? (
         <PartnerEnquiryModal
           key={enquiryType}

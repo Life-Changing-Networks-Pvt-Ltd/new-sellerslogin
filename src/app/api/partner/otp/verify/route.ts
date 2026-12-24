@@ -10,6 +10,7 @@ type OtpVerifyResponse = {
 type RegisterResponse = {
   ok?: boolean;
   id?: string;
+  handoffCode?: string;
   error?: string;
 };
 
@@ -135,6 +136,8 @@ export async function POST(request: Request) {
       name: String(reg.name || "").trim(),
       email,
       phone,
+      emailVerificationToken: emailToken,
+      whatsappVerificationToken: whatsappToken,
       city: String(reg.city || "").trim(),
       group: String(reg.group || "Standard").trim(),
       youtubeProfile: String(reg.youtubeProfile || "").trim(),
@@ -153,6 +156,15 @@ export async function POST(request: Request) {
       },
       { status: 409 },
     );
+  }
+
+  if (!registerRes.ok || !registerRes.data?.id || !registerRes.data?.handoffCode) {
+    return NextResponse.json({
+      verified: false,
+      emailVerificationToken: registerRes.status === 401 ? "" : emailToken,
+      whatsappVerificationToken: registerRes.status === 401 ? "" : whatsappToken,
+      error: registerRes.data?.error || "Unable to complete registration. Please try again.",
+    }, { status: registerRes.status === 401 ? 401 : 502 });
   }
 
   // Also notify support inbox with full verified registration details
@@ -181,6 +193,7 @@ export async function POST(request: Request) {
   return NextResponse.json({
     verified: true,
     registered: registerRes.ok,
-    dashboardUrl: "https://affiliate.sellerslogin.com/",
+    partnerId: registerRes.data?.id || "",
+    handoffCode: registerRes.data.handoffCode,
   });
 }

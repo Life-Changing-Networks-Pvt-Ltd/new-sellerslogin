@@ -15,14 +15,20 @@ import {
   creatorTier,
   explainTier,
   normalizeSocialUrl,
-  plans,
+  plans as defaultPlans,
+  type PartnerPlan,
 } from "@/lib/partner-tiers";
+import {
+  trackPartnerActivity,
+  usePartnerJourneyExitTracker,
+} from "@/lib/partnerRegistrationAnalytics";
 
 type VerifiedResult = {
   tier: number;
   ytCount: number;
   igCount: number;
   hasProfiles: boolean;
+  dashboardUrl: string;
 };
 
 /** Six individual digit input boxes with auto-advance, backspace, and paste support. */
@@ -128,9 +134,12 @@ function OtpBoxes({
 /** Registration form for Affiliate / Influencer / Brand Ambassador partners at /partner/join. */
 export function PartnerJoinForm({
   initial,
+  categories = defaultPlans,
 }: {
   initial?: { yt?: string; yts?: string; ig?: string; igf?: string };
+  categories?: PartnerPlan[];
 }) {
+  const planList = categories.length ? categories : defaultPlans;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -158,7 +167,9 @@ export function PartnerJoinForm({
   >(null);
 
   const [result, setResult] = useState<VerifiedResult | null>(null);
+  const [activeStage, setActiveStage] = useState<string>("form-view");
   const otpHeadingId = useId();
+  const initialMountTrackedRef = useRef(false);
 
   useEffect(() => {
     if (!alreadyMember) return;
@@ -201,9 +212,61 @@ export function PartnerJoinForm({
 
   const ytCount = counts[0] !== "" ? Number(counts[0]) : 0;
   const igCount = counts[1] !== "" ? Number(counts[1]) : 0;
-  const tier = creatorTier(ytCount, igCount);
-  const plan = plans[tier];
+  const tier = creatorTier(ytCount, igCount, planList);
+  const plan = planList[tier] || planList[0];
   const hasProfiles = normalizedLinks.some(Boolean);
+
+  const buildSnapshot = (stage: string, extra?: Record<string, unknown>) => ({
+    stage,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    phone: phone.trim(),
+    enteredCity: city.trim(),
+    planGroup: plan.name,
+    commissionRate: plan.rate,
+    youtubeProfile: normalizedLinks[0] || links[0].trim(),
+    youtubeSubscribers: ytCount,
+    instagramProfile: normalizedLinks[1] || links[1].trim(),
+    instagramFollowers: igCount,
+    emailOtpVerified: Boolean(emailVerifiedToken),
+    whatsappOtpVerified: Boolean(whatsappVerifiedToken),
+    alreadyMember,
+    completed: Boolean(result),
+    ...extra,
+  });
+
+  usePartnerJourneyExitTracker(buildSnapshot(activeStage));
+
+  useEffect(() => {
+    if (initialMountTrackedRef.current) return;
+    initialMountTrackedRef.current = true;
+    trackPartnerActivity({
+      eventType: "step_enter",
+      stage: "form-view",
+      youtubeProfile: initial?.yt || "",
+      youtubeSubscribers: initial?.yts ? Number(initial.yts) || 0 : 0,
+      instagramProfile: initial?.ig || "",
+      instagramFollowers: initial?.igf ? Number(initial.igf) || 0 : 0,
+      planGroup: plan.name,
+      commissionRate: plan.rate,
+    });
+  }, [initial?.ig, initial?.igf, initial?.yt, initial?.yts, plan.name, plan.rate]);
+
+  useEffect(() => {
+    if (!name.trim() && !email.trim() && !phone.trim() && !city.trim() && !links[0].trim() && !links[1].trim()) {
+      return;
+    }
+    if (otpModalOpen || result || alreadyMember) return;
+    const timer = window.setTimeout(() => {
+      setActiveStage("form-filling");
+      trackPartnerActivity({
+        eventType: "form_input",
+        ...buildSnapshot("form-filling"),
+      });
+    }, 700);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, email, phone, city, links, counts]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -211,17 +274,35 @@ export function PartnerJoinForm({
     setAlreadyMember(false);
 
     if (!name.trim() || !email.trim() || !phone.trim() || !city.trim()) {
-      setError("Please fill in your name, email, phone, and city/country.");
+      const msg = "Please fill in your name, email, phone, and city/country.";
+      setError(msg);
+      setActiveStage("validation-error");
+      trackPartnerActivity({
+        eventType: "validation_error",
+        ...buildSnapshot("validation-error"),
+        message: msg,
+      });
       return;
     }
     if (!profilesValid) {
-      setError(
-        "Enter a valid YouTube or Instagram link and a whole-number audience count.",
-      );
+      const msg =
+        "Enter a valid YouTube or Instagram link and a whole-number audience count.";
+      setError(msg);
+      setActiveStage("validation-error");
+      trackPartnerActivity({
+        eventType: "validation_error",
+        ...buildSnapshot("validation-error"),
+        message: msg,
+      });
       return;
     }
 
     setSubmitting(true);
+    setActiveStage("member-check");
+    trackPartnerActivity({
+      eventType: "form_submit",
+      ...buildSnapshot("member-check"),
+    });
     try {
       const checkRes = await fetch("/api/partner/check-member", {
         method: "POST",
@@ -233,10 +314,17 @@ export function PartnerJoinForm({
       });
       const checkData = (await checkRes.json().catch(() => ({}))) as {
         exists?: boolean;
+        field?: string | null;
       };
 
       if (checkData.exists) {
         setAlreadyMember(true);
+        setActiveStage("already-member");
+        trackPartnerActivity({
+          eventType: "already_member",
+          ...buildSnapshot("already-member", { alreadyMember: true }),
+          metadata: { matchedField: checkData.field || null },
+        });
         return;
       }
 
@@ -255,10 +343,16 @@ export function PartnerJoinForm({
       };
 
       if (!sendRes.ok) {
-        setError(
+        const msg =
           sendData.error ||
-            "Unable to send Email and WhatsApp verification OTPs.",
-        );
+          "Unable to send Email and WhatsApp verification OTPs.";
+        setError(msg);
+        setActiveStage("otp-send-failed");
+        trackPartnerActivity({
+          eventType: "otp_send_failed",
+          ...buildSnapshot("otp-send-failed"),
+          message: msg,
+        });
         return;
       }
 
@@ -269,8 +363,20 @@ export function PartnerJoinForm({
       setOtpError("");
       setResendCooldown(Number(sendData.resendAfter || 30));
       setOtpModalOpen(true);
+      setActiveStage("otp-modal");
+      trackPartnerActivity({
+        eventType: "step_enter",
+        ...buildSnapshot("otp-modal"),
+      });
     } catch {
-      setError("Unable to verify your details right now. Please try again.");
+      const msg = "Unable to verify your details right now. Please try again.";
+      setError(msg);
+      setActiveStage("otp-send-failed");
+      trackPartnerActivity({
+        eventType: "otp_send_failed",
+        ...buildSnapshot("otp-send-failed"),
+        message: msg,
+      });
     } finally {
       setSubmitting(false);
     }
@@ -280,6 +386,13 @@ export function PartnerJoinForm({
     if (resendCooldown > 0 || resendingChannel) return;
     setResendingChannel(channel);
     setOtpError("");
+    const resendStage =
+      channel === "email" ? "otp-resend-email" : "otp-resend-whatsapp";
+    trackPartnerActivity({
+      eventType: "otp_resend",
+      ...buildSnapshot(resendStage),
+      metadata: { channel },
+    });
     try {
       const res = await fetch("/api/partner/otp/send", {
         method: "POST",
@@ -311,15 +424,31 @@ export function PartnerJoinForm({
     setOtpError("");
 
     if (!emailVerifiedToken && !/^\d{6}$/.test(emailOtp.trim())) {
-      setOtpError("Please enter the 6-digit Email OTP.");
+      const msg = "Please enter the 6-digit Email OTP.";
+      setOtpError(msg);
+      trackPartnerActivity({
+        eventType: "otp_verify_failed",
+        ...buildSnapshot("otp-verify-failed"),
+        message: msg,
+      });
       return;
     }
     if (!whatsappVerifiedToken && !/^\d{6}$/.test(whatsappOtp.trim())) {
-      setOtpError("Please enter the 6-digit WhatsApp OTP.");
+      const msg = "Please enter the 6-digit WhatsApp OTP.";
+      setOtpError(msg);
+      trackPartnerActivity({
+        eventType: "otp_verify_failed",
+        ...buildSnapshot("otp-verify-failed"),
+        message: msg,
+      });
       return;
     }
 
     setOtpSubmitting(true);
+    trackPartnerActivity({
+      eventType: "otp_verify_attempt",
+      ...buildSnapshot("otp-modal"),
+    });
     try {
       const res = await fetch("/api/partner/otp/verify", {
         method: "POST",
@@ -346,11 +475,19 @@ export function PartnerJoinForm({
       const data = (await res.json().catch(() => ({}))) as {
         verified?: boolean;
         alreadyMember?: boolean;
+        partnerId?: string;
+        handoffCode?: string;
         emailVerificationToken?: string;
         whatsappVerificationToken?: string;
         error?: string;
       };
 
+      if (res.status === 401) {
+        setEmailVerifiedToken("");
+        setWhatsappVerifiedToken("");
+        setEmailOtp("");
+        setWhatsappOtp("");
+      }
       if (data.emailVerificationToken) {
         setEmailVerifiedToken(data.emailVerificationToken);
       }
@@ -361,32 +498,75 @@ export function PartnerJoinForm({
       if (data.alreadyMember || res.status === 409) {
         setOtpModalOpen(false);
         setAlreadyMember(true);
+        setActiveStage("already-member");
+        trackPartnerActivity({
+          eventType: "already_member",
+          ...buildSnapshot("already-member", { alreadyMember: true }),
+        });
         return;
       }
 
-      if (!res.ok || !data.verified) {
-        setOtpError(
-          data.error || "Invalid or expired OTP. Please check and try again.",
-        );
+      if (!res.ok || !data.verified || !data.handoffCode) {
+        const msg =
+          data.error || "Invalid or expired OTP. Please check and try again.";
+        setOtpError(msg);
+        setActiveStage("otp-verify-failed");
+        trackPartnerActivity({
+          eventType: "otp_verify_failed",
+          ...buildSnapshot("otp-verify-failed", {
+            emailOtpVerified: Boolean(
+              data.emailVerificationToken || emailVerifiedToken,
+            ),
+            whatsappOtpVerified: Boolean(
+              data.whatsappVerificationToken || whatsappVerifiedToken,
+            ),
+          }),
+          message: msg,
+        });
         return;
       }
 
       setOtpModalOpen(false);
+      setActiveStage("completed");
+      trackPartnerActivity({
+        eventType: "completed",
+        ...buildSnapshot("completed", {
+          partnerId: data.partnerId || "",
+          emailOtpVerified: true,
+          whatsappOtpVerified: true,
+          completed: true,
+        }),
+      });
+      const dashboardUrl = new URL(
+        ["localhost", "127.0.0.1"].includes(window.location.hostname)
+          ? `http://${window.location.hostname}:5188/`
+          : PARTNER_DASHBOARD_URL,
+      );
+      dashboardUrl.hash = new URLSearchParams({ registration: data.handoffCode }).toString();
       setResult({
+        dashboardUrl: dashboardUrl.href,
         tier,
         ytCount,
         igCount,
         hasProfiles,
       });
+      window.location.assign(dashboardUrl.href);
     } catch {
-      setOtpError("Verification failed. Please try again.");
+      const msg = "Verification failed. Please try again.";
+      setOtpError(msg);
+      setActiveStage("otp-verify-failed");
+      trackPartnerActivity({
+        eventType: "otp_verify_failed",
+        ...buildSnapshot("otp-verify-failed"),
+        message: msg,
+      });
     } finally {
       setOtpSubmitting(false);
     }
   };
 
   if (result) {
-    const assignedPlan = plans[result.tier];
+    const assignedPlan = planList[result.tier] || planList[0];
     return (
       <div className="rounded-3xl border border-lilac bg-white p-6 shadow-[0_20px_50px_-15px_rgba(112,48,160,0.16)] sm:p-8">
         <p className="text-xs font-bold uppercase tracking-wider text-plum">
@@ -406,6 +586,7 @@ export function PartnerJoinForm({
             result.ytCount,
             result.igCount,
             result.hasProfiles,
+            planList,
           )}
         </p>
         <ul className="mt-4 space-y-2 text-sm text-slate-700">
@@ -418,7 +599,7 @@ export function PartnerJoinForm({
         </ul>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
-            href={PARTNER_DASHBOARD_URL}
+            href={result.dashboardUrl}
             className="inline-flex items-center gap-2 rounded-xl bg-plum px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink"
           >
             Access Partner Dashboard →
@@ -553,7 +734,7 @@ export function PartnerJoinForm({
               Creator channels
             </span>
             <span className="text-xs font-medium text-slate-500">
-              Optional · For 25% / 35% tier
+              Optional · Unlock higher tiers
             </span>
           </div>
           {platforms.map((platform, i) => (
@@ -617,7 +798,14 @@ export function PartnerJoinForm({
           role="dialog"
           aria-modal="true"
           aria-labelledby={otpHeadingId}
-          onClick={() => setOtpModalOpen(false)}
+          onClick={() => {
+            setOtpModalOpen(false);
+            setActiveStage("otp-modal-closed");
+            trackPartnerActivity({
+              eventType: "otp_modal_closed",
+              ...buildSnapshot("otp-modal-closed"),
+            });
+          }}
         >
           <div
             className="w-full max-w-md rounded-3xl border border-lilac bg-white p-6 shadow-2xl sm:p-7"
@@ -643,7 +831,14 @@ export function PartnerJoinForm({
               <button
                 type="button"
                 aria-label="Close verification popup"
-                onClick={() => setOtpModalOpen(false)}
+                onClick={() => {
+                  setOtpModalOpen(false);
+                  setActiveStage("otp-modal-closed");
+                  trackPartnerActivity({
+                    eventType: "otp_modal_closed",
+                    ...buildSnapshot("otp-modal-closed"),
+                  });
+                }}
                 className="cursor-pointer rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
               >
                 ✕
