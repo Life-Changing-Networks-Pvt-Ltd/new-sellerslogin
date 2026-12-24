@@ -27,7 +27,7 @@ export default function AffiliateHome() {
             SellersLogin
           </Link>
           <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-2.5 text-sm font-medium">
-            <Link
+            {/* <Link
               href={DOMAIN_PURCHASE_PATH}
               className="group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#e3d1fa] px-4 py-2 font-semibold whitespace-nowrap transition hover:border-[#9141dc] hover:bg-[#faf6ff] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7030a0]"
             >
@@ -40,7 +40,7 @@ export default function AffiliateHome() {
               >
                 →
               </span>
-            </Link>
+            </Link> */}
             <Link
               href="/partner"
               className="hidden sm:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#ebe7f0] px-4 py-2 font-semibold whitespace-nowrap text-[#17152e] transition hover:border-[#7030a0] hover:text-[#7030a0]"
