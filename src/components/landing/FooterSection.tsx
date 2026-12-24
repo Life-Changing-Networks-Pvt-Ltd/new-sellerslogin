@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShieldCheck, ShieldAlert, Truck, Info, Briefcase, LifeBuoy, FileText, Building2, BookOpen } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Truck, Briefcase, LifeBuoy, FileText, Building2 } from "lucide-react";
 import { navPageGroups } from "@/data/navPages";
 import { NEXT_PUBLIC_API_URL } from "@/config/variables";
 
@@ -15,12 +15,9 @@ const labelIcons: Record<string, React.ReactNode> = {
   "Warranty Policy": <ShieldCheck className="w-4 h-4 text-purple-600" />,
   "Contact Us": <LifeBuoy className="w-4 h-4 text-purple-600" />,
   "Track Your Order": <Truck className="w-4 h-4 text-purple-600" />,
-  "FAQs": <Info className="w-4 h-4 text-purple-600" />,
   "Grievance Officer": <Briefcase className="w-4 h-4 text-purple-600" />,
   "User Data Deletion": <ShieldAlert className="w-4 h-4 text-purple-600" />,
   "About Sellers Login": <Building2 className="w-4 h-4 text-purple-600" />,
-  "Careers": <Briefcase className="w-4 h-4 text-purple-600" />,
-  "Blog": <BookOpen className="w-4 h-4 text-purple-600" />,
 };
 
 const footerColumns = [
@@ -76,8 +73,6 @@ const footerColumns = [
   title: "Company",
   links: [
     "About Sellers Login",
-    "Careers",
-    "Blog",
   ],
 },
   ],
@@ -88,7 +83,6 @@ const footerColumns = [
       links: [
         "Contact Us",
         "Track Your Order",
-        "FAQs",
         "Grievance Officer",
       ],
     },

@@ -40,7 +40,6 @@ const partnerGroups: FooterGroup[] = [
     title: "Company",
     links: [
       ["About us", site + "/about"],
-      ["Blog", site + "/resources/blog"],
       ["Contact us", site + "/contact"],
     ],
   },
@@ -87,10 +86,6 @@ const sellerGroups: FooterGroup[] = [
     title: "Company & Support",
     links: [
       ["About SellersLogin", site + "/about"],
-      ["Blog", site + "/resources/blog"],
-      ["FAQs", site + "/resources/faq"],
-      ["Testimonials", site + "/resources/testimonials"],
-      ["Careers", site + "/careers"],
       ["Contact us", site + "/contact"],
       ["Seller sign in", "https://admin.sellerslogin.com/"],
     ],
