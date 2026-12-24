@@ -9,6 +9,7 @@ import { useDispatch } from "react-redux";
 import Swal from "sweetalert2";
 import { Input } from "@/components/ui/input";
 import { NEXT_PUBLIC_ADMIN_APP_URL, NEXT_PUBLIC_SUPPORT_EMAIL } from "@/config/variables";
+import { clearDomainRegistrationIntent } from "@/lib/domain-purchase";
 import type { AppDispatch } from "@/store";
 import {
   resetOtpState,
@@ -108,6 +109,7 @@ export default function VendorRegistrationPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      if (new URLSearchParams(window.location.search).get("source") !== "domain") clearDomainRegistrationIntent();
       setSelectedPlanName(sessionStorage.getItem("selectedPlanName"));
       setSelectedPlanPrice(sessionStorage.getItem("selectedPlanPrice"));
     }
