@@ -5,6 +5,8 @@ import Link from "next/link";
 import { PartnerBackdrop, Sticker } from "./Doodle";
 import { HeroTypewriter, type TypewriterItem } from "./HeroTypewriter";
 import { SiteFooter } from "./SiteFooter";
+import { adminSignInUrl, DOMAIN_PURCHASE_PATH, DOMAIN_REGISTRATION_PATH } from "@/lib/domain-purchase";
+import { NEXT_PUBLIC_VENDOR_REGISTRATION_URL } from "@/config/variables";
 
 const HERO_PHRASES: TypewriterItem[] = [
   { text: "for all type of sellers", className: "text-[#7030a0]" },
@@ -14,10 +16,12 @@ const HERO_PHRASES: TypewriterItem[] = [
 ];
 
 export default function AffiliateHome() {
+  let signInUrl = "#sign-in-email";
+  try { signInUrl = adminSignInUrl(); } catch { /* The inline form can report missing configuration. */ }
   return (
     <div className="min-h-screen bg-white text-[#17152e]">
       <header id="top" className="border-b border-[#ebe7f0] bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-6 py-5">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-5 sm:gap-6">
           <Link href="/" className="flex items-center gap-2 text-xl font-bold">
             <Image src="/brand.svg" width={36} height={36} alt="" />
             SellersLogin
@@ -25,6 +29,18 @@ export default function AffiliateHome() {
           <a href="https://admin.sellerslogin.com" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
           <nav aria-label="Main navigation" className="hidden sm:flex flex-wrap items-center gap-4 text-sm font-medium">
             <Link href="/partner">Become our Partner</Link>
+          <a href={signInUrl} className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
+          </nav>
+          <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-3 text-sm font-medium">
+            <Link
+              href={DOMAIN_PURCHASE_PATH}
+              className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-linear-to-r from-[#57257d] to-[#7c32ad] px-4 py-2 font-semibold whitespace-nowrap text-white shadow-md shadow-purple-900/20 transition hover:shadow-lg hover:shadow-purple-900/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7030a0] motion-safe:hover:-translate-y-0.5"
+            >
+              Claim Any Domain in{" "}
+              <span className="rounded-full bg-[#f2e3ff] px-2.5 py-0.5 font-bold text-[#57257d]">₹1</span>
+              <span aria-hidden="true" className="transition-transform motion-safe:group-hover:translate-x-0.5">→</span>
+            </Link>
+            <Link href="/partner" className="hidden sm:inline">Become our Partner</Link>
           </nav>
         </div>
       </header>
@@ -59,9 +75,9 @@ export default function AffiliateHome() {
                   </p>
                   <a
                     className="group mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-[#7030a0] bg-white px-4 py-2.5 text-sm font-semibold text-[#7030a0] shadow-xs transition hover:bg-[#7030a0] hover:text-white"
-                    href="/vendor/registration"
                     target="_blank"
                     rel="noopener noreferrer"
+                    href={NEXT_PUBLIC_VENDOR_REGISTRATION_URL || DOMAIN_REGISTRATION_PATH}
                   >
                     <span>
                       Get Started for{" "}

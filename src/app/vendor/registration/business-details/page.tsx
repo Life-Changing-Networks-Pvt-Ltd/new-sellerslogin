@@ -18,6 +18,7 @@ import {
 } from "@/lib/pricingData";
 import type { AppDispatch, RootState } from "@/store";
 import { updateVendorBusiness } from "@/store/slices/vendorSlice";
+import { completeDomainRegistration, DOMAIN_PURCHASE_PATH, DOMAIN_REGISTRATION_ENTRY, isDomainRegistration } from "@/lib/domain-purchase";
 import { uploadFileToMedia } from "@/lib/media-upload";
 import {
   markRegistrationCompleted,
@@ -759,6 +760,7 @@ export default function VendorBusinessDetailsPage() {
   const [selectedPlanPriceState, setSelectedPlanPriceState] = useState<string | null>(null);
 
   const [showPricingModal, setShowPricingModal] = useState(false);
+  const [domainRegistration, setDomainRegistration] = useState(false);
   const [currency, setCurrency] = useState<"INR" | "USD">("INR");
   const [billingCycle] = useState(defaultBillingCycle);
   const [trackedIdentity, setTrackedIdentity] = useState({ email: "", phone: "" });
@@ -781,6 +783,7 @@ export default function VendorBusinessDetailsPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      setDomainRegistration(isDomainRegistration());
       setSelectedPlanNameState(sessionStorage.getItem("selectedPlanName"));
       setSelectedPlanPriceState(sessionStorage.getItem("selectedPlanPrice"));
     }
@@ -2012,16 +2015,16 @@ export default function VendorBusinessDetailsPage() {
         formData.append("avatar", form.avatar);
       }
 
-      const adminAutoLoginUrl = buildAdminAutoLoginUrl({
-        token,
-        vendor: {
-          role: "vendor",
-          email: lockedEmail || form.email || "",
-          phone: lockedPhone || form.phone_no || "",
-        },
-      });
-      if (adminAutoLoginUrl) {
-        formData.append("admin_auto_login_url", adminAutoLoginUrl);
+      if (!isDomainRegistration()) {
+        const adminAutoLoginUrl = buildAdminAutoLoginUrl({
+          token,
+          vendor: {
+            role: "vendor",
+            email: lockedEmail || form.email || "",
+            phone: lockedPhone || form.phone_no || "",
+          },
+        });
+        if (adminAutoLoginUrl) formData.append("admin_auto_login_url", adminAutoLoginUrl);
       }
 
       if (isIndianBusiness) {
@@ -2051,15 +2054,18 @@ export default function VendorBusinessDetailsPage() {
           "Your business details have been saved successfully.";
         const vendorData =
           (result.payload as { vendor?: Record<string, unknown> })?.vendor ?? null;
-        const adminRedirectUrl = buildAdminAutoLoginUrl({
-          token,
-          vendor: vendorData,
-        });
-
         if (typeof window !== "undefined") {
           sessionStorage.removeItem(VENDOR_BUSINESS_DRAFT_KEY);
           sessionStorage.removeItem(VENDOR_REG_META_KEY);
         }
+
+        if (isDomainRegistration() && !(selectedPlanNameState && Number(selectedPlanPriceState) > 0)) {
+          completeDomainRegistration();
+          router.replace(DOMAIN_PURCHASE_PATH);
+          return;
+        }
+
+        const adminRedirectUrl = buildAdminAutoLoginUrl({ token, vendor: vendorData });
 
         if (typeof window !== "undefined") {
           sessionStorage.setItem("vendor_post_payment_redirect", adminRedirectUrl);
@@ -2173,13 +2179,13 @@ export default function VendorBusinessDetailsPage() {
 
       <main className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
         <section className="relative border border-slate-200 bg-white p-8 sm:p-10">
-          <button
+          {!domainRegistration && <button
             type="button"
             onClick={() => setShowPricingModal(true)}
             className="absolute top-8 right-8 sm:top-10 sm:right-10 inline-flex items-center justify-center border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 rounded-md"
           >
             Skip
-          </button>
+          </button>}
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-violet-700">
             {currentStepLabel}
           </p>
@@ -2688,9 +2694,9 @@ export default function VendorBusinessDetailsPage() {
               </p>
 
               <Link
-                href="/vendor/registration"
+                href={domainRegistration ? DOMAIN_REGISTRATION_ENTRY : "/vendor/registration"}
                 className="inline-flex min-h-12 items-center justify-center border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-950 hover:text-white"
-                {...newTabProps}
+                {...(domainRegistration ? {} : newTabProps)}
               >
                 Open verification page
               </Link>
