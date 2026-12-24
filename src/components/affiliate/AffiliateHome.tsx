@@ -9,10 +9,10 @@ import { adminSignInUrl, DOMAIN_PURCHASE_PATH, DOMAIN_REGISTRATION_PATH } from "
 import { NEXT_PUBLIC_VENDOR_REGISTRATION_URL } from "@/config/variables";
 
 const HERO_PHRASES: TypewriterItem[] = [
-  { text: "for all type of sellers", className: "text-[#7030a0]" },
-  { text: "for WhatsApp marketing", className: "text-[#16a34a]" },
-  { text: "for email marketing", className: "text-[#2563eb]" },
-  { text: "for voice marketing", className: "text-[#e11d48]" },
+  { text: "for All Type of Sellers", className: "text-[#7030a0]" },
+  { text: "for WhatsApp Marketing", className: "text-[#16a34a]" },
+  { text: "for Email Marketing", className: "text-[#2563eb]" },
+  { text: "for Voice Marketing", className: "text-[#e11d48]" },
 ];
 
 export default function AffiliateHome() {
@@ -26,21 +26,28 @@ export default function AffiliateHome() {
             <Image src="/brand.svg" width={36} height={36} alt="" />
             SellersLogin
           </Link>
-          <a href="https://admin.sellerslogin.com" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
-          <nav aria-label="Main navigation" className="hidden sm:flex flex-wrap items-center gap-4 text-sm font-medium">
-            <Link href="/partner">Become our Partner</Link>
-          <a href={signInUrl} className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
-          </nav>
-          <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-3 text-sm font-medium">
+          <nav aria-label="Main navigation" className="flex flex-wrap items-center justify-end gap-2.5 text-sm font-medium">
             <Link
               href={DOMAIN_PURCHASE_PATH}
-              className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-linear-to-r from-[#57257d] to-[#7c32ad] px-4 py-2 font-semibold whitespace-nowrap text-white shadow-md shadow-purple-900/20 transition hover:shadow-lg hover:shadow-purple-900/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7030a0] motion-safe:hover:-translate-y-0.5"
+              className="group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#e3d1fa] px-4 py-2 font-semibold whitespace-nowrap transition hover:border-[#9141dc] hover:bg-[#faf6ff] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7030a0]"
             >
-              Claim Any Domain in{" "}
-              <span className="rounded-full bg-[#f2e3ff] px-2.5 py-0.5 font-bold text-[#57257d]">₹1</span>
-              <span aria-hidden="true" className="transition-transform motion-safe:group-hover:translate-x-0.5">→</span>
+              <span className="bg-linear-to-r from-[#7029ad] via-[#a838dc] to-[#e11d48] bg-clip-text font-bold text-transparent">
+                Claim Any Domain in ₹1
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-[#a838dc] transition-transform motion-safe:group-hover:translate-x-0.5"
+              >
+                →
+              </span>
             </Link>
-            <Link href="/partner" className="hidden sm:inline">Become our Partner</Link>
+            <Link
+              href="/partner"
+              className="hidden sm:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#ebe7f0] px-4 py-2 font-semibold whitespace-nowrap text-[#17152e] transition hover:border-[#7030a0] hover:text-[#7030a0]"
+            >
+              Become our Partner
+            </Link>
+            <a href={signInUrl} className="rounded-lg bg-[#7030a0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#57257d] md:hidden">Sign in</a>
           </nav>
         </div>
       </header>
@@ -52,13 +59,13 @@ export default function AffiliateHome() {
               <div>
                 <p className="text-sm font-semibold uppercase tracking-widest text-[#7030a0]">SellersLogin</p>
                 <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-                  A complete dashboard{" "}
+                  A Complete Dashboard{" "}
                   <span className="block">
                     <HeroTypewriter items={HERO_PHRASES} />
                   </span>
                 </h1>
                 <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
-                  Build a storefront, take payments and track every order from the first click to delivery.
+                  Build a Storefront, Take Payments and Track Every Order from the First Click to Delivery.
                 </p>
               </div>
               <aside className="rounded-none border border-[#d6bdf5] bg-white p-8 shadow-[0_20px_50px_-12px_rgba(112,48,160,0.22)] ring-4 ring-[#f7f0ff]">
