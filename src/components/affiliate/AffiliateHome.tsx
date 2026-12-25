@@ -8,11 +8,19 @@ import { SiteFooter } from "./SiteFooter";
 import { adminSignInUrl, DOMAIN_PURCHASE_PATH, DOMAIN_REGISTRATION_PATH } from "@/lib/domain-purchase";
 import { NEXT_PUBLIC_VENDOR_REGISTRATION_URL } from "@/config/variables";
 
-const HERO_PHRASES: TypewriterItem[] = [
-  { text: "for All Type of Sellers", className: "text-[#7030a0]" },
-  { text: "for WhatsApp Marketing", className: "text-[#16a34a]" },
-  { text: "for Email Marketing", className: "text-[#2563eb]" },
-  { text: "for Voice Marketing", className: "text-[#e11d48]" },
+const HERO_FEATURE_ITEMS: TypewriterItem[] = [
+  { text: "AI Web Builder", className: "text-[#7030a0]" },
+  { text: "Email Automation", className: "text-[#2563eb]" },
+  { text: "WhatsApp Automation", className: "text-[#16a34a]" },
+  { text: "Billing Management System", className: "text-[#e11d48]" },
+  { text: "Delivery Management System", className: "text-[#7030a0]" },
+  { text: "Inventory Management", className: "text-[#2563eb]" },
+  { text: "AI Voice Agents", className: "text-[#16a34a]" },
+  { text: "Virtual Numbers", className: "text-[#e11d48]" },
+  { text: "Advance SEO", className: "text-[#7030a0]" },
+  { text: "LLM SEO", className: "text-[#2563eb]" },
+  { text: "Shopping SEO", className: "text-[#16a34a]" },
+  { text: "& Many More", className: "text-[#e11d48]" },
 ];
 
 export default function AffiliateHome() {
@@ -60,12 +68,21 @@ export default function AffiliateHome() {
                 <p className="text-sm font-semibold uppercase tracking-widest text-[#7030a0]">SellersLogin</p>
                 <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
                   A Complete Dashboard{" "}
-                  <span className="block">
-                    <HeroTypewriter items={HERO_PHRASES} />
+                  <span className="block text-[#7030a0]">
+                    for Any Sellers
                   </span>
                 </h1>
-                <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
-                  Build a Storefront, Take Payments and Track Every Order from the First Click to Delivery.
+                <p className="mt-5 text-lg font-medium text-slate-600 sm:text-xl">
+                  and Get Features like
+                </p>
+                <p className="mt-1 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+                  <HeroTypewriter
+                    items={HERO_FEATURE_ITEMS}
+                    className="min-h-[2.4em] lg:min-h-[1.25em]"
+                    typingSpeed={40}
+                    deletingSpeed={22}
+                    pauseDuration={1100}
+                  />
                 </p>
               </div>
               <aside className="rounded-none border border-[#d6bdf5] bg-white p-8 shadow-[0_20px_50px_-12px_rgba(112,48,160,0.22)] ring-4 ring-[#f7f0ff]">
