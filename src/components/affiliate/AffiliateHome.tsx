@@ -9,10 +9,18 @@ import { adminSignInUrl, DOMAIN_PURCHASE_PATH, DOMAIN_REGISTRATION_PATH } from "
 import { NEXT_PUBLIC_VENDOR_REGISTRATION_URL } from "@/config/variables";
 
 const HERO_PHRASES: TypewriterItem[] = [
-  { text: "for All Type of Sellers", className: "text-[#7030a0]" },
-  { text: "for WhatsApp Marketing", className: "text-[#16a34a]" },
-  { text: "for Email Marketing", className: "text-[#2563eb]" },
-  { text: "for Voice Marketing", className: "text-[#e11d48]" },
+  { text: "AI Web Builder", className: "text-[#7030a0]" },
+  { text: "Email Automation", className: "text-[#2563eb]" },
+  { text: "WhatsApp Automation", className: "text-[#16a34a]" },
+  { text: "Billing Management System", className: "text-[#7030a0]" },
+  { text: "Delivery Management System", className: "text-[#2563eb]" },
+  { text: "Inventory Management", className: "text-[#0f766e]" },
+  { text: "AI Voice Agents", className: "text-[#e11d48]" },
+  { text: "Virtual Numbers", className: "text-[#7030a0]" },
+  { text: "Advance SEO", className: "text-[#2563eb]" },
+  { text: "LLM SEO", className: "text-[#7030a0]" },
+  { text: "Shopping SEO", className: "text-[#16a34a]" },
+  { text: "& Many More", className: "text-[#7030a0]" },
 ];
 
 export default function AffiliateHome() {
@@ -55,18 +63,19 @@ export default function AffiliateHome() {
         <section className="relative isolate overflow-hidden bg-white">
           <PartnerBackdrop variant="home" />
           <div className="mx-auto max-w-5xl px-6 pt-16 pb-12 sm:pt-10 sm:pb-16">
-            <div className="grid items-center gap-10 md:grid-cols-[1fr_360px]">
-              <div>
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-widest text-[#7030a0]">SellersLogin</p>
                 <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-                  A Complete Dashboard{" "}
-                  <span className="block">
-                    <HeroTypewriter items={HERO_PHRASES} />
-                  </span>
+                  <span className="block">A Complete Dashboard</span>
+                  <span className="block">for Any Sellers</span>
                 </h1>
-                <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
-                  Build a Storefront, Take Payments and Track Every Order from the First Click to Delivery.
-                </p>
+                <div className="mt-5 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+                  <p>and Get Features like</p>
+                  <div className="mt-1.5 min-h-[2.5em] font-bold">
+                    <HeroTypewriter items={HERO_PHRASES} />
+                  </div>
+                </div>
               </div>
               <aside className="rounded-none border border-[#d6bdf5] bg-white p-8 shadow-[0_20px_50px_-12px_rgba(112,48,160,0.22)] ring-4 ring-[#f7f0ff]">
                 <h2 className="text-2xl font-bold tracking-tight text-[#17152e]">
